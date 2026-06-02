@@ -1,0 +1,45 @@
+# ── Models (weights too large for git, download separately) ──
+models/pretrained/
+models/finetuned/
+models/quantized/
+*.pt
+*.onnx
+*.trt
+*.engine
+*.pkl
+*.pth
+
+# ── Datasets (download separately, see README) ──
+data/raw/
+data/processed/
+data/calibration/
+
+# ── Training outputs ──
+runs/
+wandb/
+
+# ── Python ──
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.eggs/
+automotive/
+
+# ── Jupyter ──
+.ipynb_checkpoints/
+
+# ── Results (generated, not source) ──
+results/
+benchmarks/
+
+# ── OS ──
+.DS_Store
+Thumbs.db
+*.log

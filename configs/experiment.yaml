@@ -1,0 +1,114 @@
+# configs/experiment.yaml
+# 實驗設定 — 先用小資料驗證流程，確認後再換 full config
+
+# ═══════════════════════════════════════════
+# 實驗模式（quick / full）
+# ═══════════════════════════════════════════
+mode: quick   # quick: 100 張樣本快速驗證 | full: 完整資料集訓練
+
+# ═══════════════════════════════════════════
+# 資料設定
+# ═══════════════════════════════════════════
+data:
+  # quick mode 用內建樣本資料
+  quick:
+    train_images: 80
+    val_images: 20
+    source: "coco_sample"    # 從 COCO val2017 抓小樣本，無需帳號
+
+  # full mode 換成這裡（Phase 1 以後用）
+  full:
+    bdd100k_root: "data/raw/bdd100k"
+    culane_root: "data/raw/culane"
+    train_split: 0.8
+    val_split: 0.2
+
+  # 共用設定
+  img_size: 640
+  num_workers: 4
+  cache: false               # RAM 不夠就關掉
+
+# ═══════════════════════════════════════════
+# 模型設定
+# ═══════════════════════════════════════════
+model:
+  # quick mode：最小模型，最快驗證
+  quick:
+    detection: "yolov8n.pt"       # n=nano, s=small, m=medium, l=large, x=xlarge
+    img_size: 640
+
+  # full mode 換這裡
+  full:
+    detection: "yolov8s.pt"
+    img_size: 640
+
+  # 偵測類別（BDD100K 子集）
+  classes:
+    - car
+    - truck
+    - bus
+    - person
+    - bicycle
+    - motorcycle
+    - traffic light
+    - traffic sign
+
+# ═══════════════════════════════════════════
+# 訓練設定
+# ═══════════════════════════════════════════
+train:
+  quick:
+    epochs: 5               # 只跑 5 epochs，驗流程
+    batch_size: 8
+    lr0: 0.01
+    device: "cpu"           # 沒 GPU 先用 CPU 跑通
+
+  full:
+    epochs: 100
+    batch_size: 16          # RTX 3060 8GB 用 16，更大 GPU 可調高
+    lr0: 0.01
+    lr_final: 0.001
+    warmup_epochs: 3
+    patience: 15            # early stopping
+    device: "0"             # GPU id，多卡用 "0,1"
+
+  # 共用訓練設定
+  optimizer: "AdamW"
+  weight_decay: 0.0005
+  save_period: 10           # 每 N epochs 存一次 checkpoint
+
+# ═══════════════════════════════════════════
+# 量化設定
+# ═══════════════════════════════════════════
+quantize:
+  onnx:
+    opset_version: 17
+    simplify: true
+    dynamic_axes: false      # 邊緣部署建議固定 shape
+
+  precision:
+    - "fp32"                 # baseline
+    - "fp16"                 # 中間驗證
+    - "int8"                 # 目標
+
+  int8:
+    calibration_images: 200  # 校準圖數量（100–500 張即可）
+    calibration_method: "entropy"   # entropy | minmax | percentile
+
+# ═══════════════════════════════════════════
+# Benchmark 設定
+# ═══════════════════════════════════════════
+benchmark:
+  warmup_runs: 10
+  benchmark_runs: 100
+  target_latency_ms: 30     # 目標延遲
+  target_fps: 33            # 目標 FPS
+
+# ═══════════════════════════════════════════
+# 輸出路徑
+# ═══════════════════════════════════════════
+paths:
+  models_dir: "models"
+  results_dir: "results"
+  benchmarks_dir: "benchmarks"
+  logs_dir: "runs"
